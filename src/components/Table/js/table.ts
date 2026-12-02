@@ -130,6 +130,14 @@ export interface TableOptions {
 	 * Hauteur des lignes.
 	 */
 	rowHeight?: number;
+	
+	groupHeaderHeight?: number;
+
+	floatingFiltersHeight?: number;
+	/**
+	 * Hauteur du header.
+	 */
+	headerHeight?: number;
 	/**
 	 * Fonction pour obtenir la hauteur des lignes.
 	 */
