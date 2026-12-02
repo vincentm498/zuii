@@ -63,6 +63,9 @@ export const Table = forwardRef<AgGridReact, Props>(({
 	suppressAggFuncInHeader,
 	isFullWidthRow,
 	fullWidthCellRenderer,
+	headerHeight,
+	groupHeaderHeight,
+	floatingFiltersHeight,
 	fullWidthCellRendererParams,
 	paginationMode = 'client',
 	currentPage = 0,
@@ -170,6 +173,9 @@ export const Table = forwardRef<AgGridReact, Props>(({
 					postSortRows={postSortRows}
 					localeText={localeText}
 					rowClassRules={rowClassRules}
+					headerHeight={headerHeight}
+					groupHeaderHeight={groupHeaderHeight}
+					floatingFiltersHeight={floatingFiltersHeight}
 					icons={icons ? icons :
 						{
 							sortUnSort: '<i class="icon-list-filter"></i>'
