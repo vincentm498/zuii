@@ -165,6 +165,7 @@ export const FormsElements = () => {
 					<Form.Control as="textarea" rows={3} placeholder="Placeholder" />
 				</Form.Group>
 				<Form.Tel name='tel-test' nameFormat='tel-test-format' />
+				<Form.Tags name="dqdqzdq" />
 				<Form.Control type="submit" value="Submit" />
 
 			</form>
