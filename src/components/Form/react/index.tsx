@@ -11,6 +11,7 @@ import { Select } from "./Select";
 import { handleNumericKeyDown } from "../js/number";
 import { FormColor } from "./FormColor";
 import { FormDate } from "./FormDate";
+import { TagsInput } from "./TagsInput";
 
 import "@core/form/index.scss";
 
@@ -162,3 +163,4 @@ Form.File = FileInput;
 Form.FloatingLabel = FloatingLabel;
 Form.Color = FormColor;
 Form.Date = FormDate;
+Form.Tags = TagsInput;
