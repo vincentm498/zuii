@@ -1,4 +1,5 @@
-import { ContextMenu } from '../../index';
+import { ContextMenu, Icon, Table } from '../../index';
+import { columnsSimple, dataSimple } from '../Tables/tables.data';
 
 /**
  * Template de démonstration pour le composant ContextMenu.
@@ -75,6 +76,21 @@ export const ContextMenus = () => {
 					<div style={{ padding: '1.5rem', border: '1px dashed #595959ff', borderRadius: '4px' , width: 'fit-content' }}>
 						Callbacks individuels
 					</div>
+				</ContextMenu>
+			</section>
+			<section className='p-4'>
+				<h3>Sur un tableau</h3>
+				<p>Il suffit d'envelopper le Table. Les items reçoivent la ligne ciblée ; le menu ne s'ouvre pas sur l'en-tête.</p>
+				<ContextMenu
+					items={(contexte) => [
+						{ label: `Ligne : ${contexte?.data?.make ?? ''} ${contexte?.data?.model ?? ''}`, disabled: true },
+						{ type: "separator" },
+						{ label: <>Afficher les données <Icon name="icon-user"/></>, onAction: (ctx) => alert(JSON.stringify(ctx?.data)) },
+						{ label: "Action globale", action: "ligne" },
+					]}
+					onAction={(action, contexte) => console.log(action, contexte?.data)}
+				>
+					<Table rowData={dataSimple} columnDefs={columnsSimple} />
 				</ContextMenu>
 			</section>
 		</div>

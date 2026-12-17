@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import { type ContextMenuItem, executeAction, getDisplayShortcut, contextMenuData, isItemDisabled, calculatePosition, lockScroll, unlockScroll, adjustSubMenuPosition } from "../js/context-menu";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
+import { ContextMenuContext, type ContextMenuContexte, type ContextMenuResolveur } from "./context";
+import { type ContextMenuItem, executeAction, getDisplayShortcut, contextMenuData, isItemDisabled, calculatePosition, adjustSubMenuPosition } from "../js/context-menu";
 import '../style/index.scss';
 
 interface MenuItemProps {
 	item: ContextMenuItem;
-	onAction?: (action: string) => void;
+	onAction?: (action: string, contexte?: ContextMenuContexte | null) => void;
 	closeMenu: () => void;
+	contexte: ContextMenuContexte | null;
 }
 
 /**
@@ -14,7 +17,7 @@ interface MenuItemProps {
  * @param {MenuItemProps} props - Les propriétés de l'item.
  * @returns {JSX.Element} L'élément de menu.
  */
-const MenuItem = ({ item, onAction, closeMenu }: MenuItemProps) => {
+const MenuItem = ({ item, onAction, closeMenu, contexte }: MenuItemProps) => {
 	const [isSubMenuVisible, setIsSubMenuVisible] = useState(false);
 	const subMenuRef = useRef<HTMLDivElement>(null);
 
@@ -41,7 +44,7 @@ const MenuItem = ({ item, onAction, closeMenu }: MenuItemProps) => {
 			onClick={(e) => {
 				if (!hasSubMenu && !isDisabled) {
 					e.stopPropagation();
-					executeAction(item, onAction);
+					executeAction(item, onAction, contexte);
 					closeMenu();
 				}
 			}}
@@ -59,6 +62,7 @@ const MenuItem = ({ item, onAction, closeMenu }: MenuItemProps) => {
 							item={subItem}
 							onAction={onAction}
 							closeMenu={closeMenu}
+							contexte={contexte}
 						/>
 					))}
 				</div>
@@ -69,13 +73,13 @@ const MenuItem = ({ item, onAction, closeMenu }: MenuItemProps) => {
 
 interface Props {
 	/**
-	 * Les éléments du menu contextuel.
+	 * Les éléments du menu contextuel, ou une fonction qui les construit à partir de l'élément ciblé (ex : ligne d'un Table).
 	 */
-	items?: ContextMenuItem[];
+	items?: ContextMenuItem[] | ((contexte: ContextMenuContexte | null) => ContextMenuItem[]);
 	/**
-	 * Fonction appelée lors du clic sur un item.
+	 * Fonction appelée lors du clic sur un item, avec l'élément ciblé (ex : ligne d'un Table).
 	 */
-	onAction?: (action: string) => void;
+	onAction?: (action: string, contexte?: ContextMenuContexte | null) => void;
 	/**
 	 * Le composant ou l'élément sur lequel le menu s'applique.
 	 */
@@ -100,9 +104,19 @@ export const ContextMenu = ({
 }: Props) => {
 	const [isVisible, setIsVisible] = useState(false);
 	const [position, setPosition] = useState({ x: 0, y: 0 });
+	const [contexte, setContexte] = useState<ContextMenuContexte | null>(null);
 	const menuRef = useRef<HTMLDivElement>(null);
+	const resolveursRef = useRef<Set<ContextMenuResolveur>>(new Set());
+
+	const enregistrerResolveur = useMemo(() => (resolveur: ContextMenuResolveur) => {
+		resolveursRef.current.add(resolveur);
+		return () => {
+			resolveursRef.current.delete(resolveur);
+		};
+	}, []);
 
 	const bemClass = "context-menu";
+	const itemsAffiches = typeof items === "function" ? items(contexte) : items;
 
 	/**
 	 * Gère l'ouverture du menu contextuel.
@@ -110,7 +124,23 @@ export const ContextMenu = ({
 	 * @param {React.MouseEvent} event - L'événement de souris.
 	 */
 	const handleContextMenu = useCallback((event: React.MouseEvent) => {
+		let contexteCible: ContextMenuContexte | null = null;
+
+		if (resolveursRef.current.size > 0) {
+			for (const resolveur of resolveursRef.current) {
+				contexteCible = resolveur(event.target);
+				if (contexteCible) {
+					break;
+				}
+			}
+
+			if (!contexteCible) {
+				return;
+			}
+		}
+
 		event.preventDefault();
+		setContexte(contexteCible);
 		setPosition({ x: event.clientX, y: event.clientY });
 		setIsVisible(true);
 	}, []);
@@ -146,14 +176,12 @@ export const ContextMenu = ({
 
 		if (isVisible) {
 			document.addEventListener("mousedown", handleClickOutside);
-			lockScroll();
-		} else {
-			unlockScroll();
+			window.addEventListener("scroll", closeMenu, true);
 		}
 
 		return () => {
 			document.removeEventListener("mousedown", handleClickOutside);
-			unlockScroll();
+			window.removeEventListener("scroll", closeMenu, true);
 		};
 	}, [isVisible, closeMenu]);
 
@@ -162,27 +190,35 @@ export const ContextMenu = ({
 			onContextMenu={handleContextMenu}
 			className={`context-menu-wrapper ${className}`}
 		>
-			{children}
+			<ContextMenuContext.Provider value={enregistrerResolveur}>
+				{children}
+			</ContextMenuContext.Provider>
 
-			{isVisible && (
+			{isVisible && createPortal(
 				<div
 					ref={menuRef}
 					className={bemClass}
+					onContextMenu={(event) => {
+						event.preventDefault();
+						event.stopPropagation();
+					}}
 					style={{
 						top: position.y,
 						left: position.x,
 						visibility: "hidden" // Caché le temps de la mesure au premier affichage
 					}}
 				>
-					{items.map((item, index) => (
+					{itemsAffiches.map((item, index) => (
 						<MenuItem
 							key={index}
 							item={item}
 							onAction={onAction}
 							closeMenu={closeMenu}
+							contexte={contexte}
 						/>
 					))}
-				</div>
+				</div>,
+				document.body
 			)}
 		</div>
 	);
