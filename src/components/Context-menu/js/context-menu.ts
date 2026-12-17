@@ -20,6 +20,13 @@ export interface ContextMenuItem {
 	disabled?: boolean;
 }
 
+export const isCibleNative = (cible: EventTarget | null): boolean => {
+	if (!(cible instanceof Element)) {
+		return false;
+	}
+	return !!cible.closest('a[href], input, textarea, select, [contenteditable]:not([contenteditable="false"])');
+};
+
 /**
  * Vérifie si un item est effectivment désactivé.
  *
@@ -221,6 +228,9 @@ export class ContextMenuManager {
 	 */
 	public attach(element: HTMLElement): void {
 		element.addEventListener("contextmenu", (e: MouseEvent) => {
+			if (isCibleNative(e.target)) {
+				return;
+			}
 			e.preventDefault();
 			this.show(e.clientX, e.clientY);
 		});
