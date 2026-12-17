@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { ContextMenuContext, type ContextMenuContexte, type ContextMenuResolveur } from "./context";
-import { type ContextMenuItem, executeAction, getDisplayShortcut, contextMenuData, isItemDisabled, calculatePosition, adjustSubMenuPosition } from "../js/context-menu";
+import { type ContextMenuItem, executeAction, getDisplayShortcut, contextMenuData, isItemDisabled, calculatePosition, adjustSubMenuPosition, isCibleNative } from "../js/context-menu";
 import '../style/index.scss';
 
 interface MenuItemProps {
@@ -124,6 +124,10 @@ export const ContextMenu = ({
 	 * @param {React.MouseEvent} event - L'événement de souris.
 	 */
 	const handleContextMenu = useCallback((event: React.MouseEvent) => {
+		if (isCibleNative(event.target)) {
+			return;
+		}
+
 		let contexteCible: ContextMenuContexte | null = null;
 
 		if (resolveursRef.current.size > 0) {
