@@ -1,15 +1,17 @@
+import type { ReactNode } from "react";
+
 /**
  * Représente un item du menu contextuel.
  */
 export interface ContextMenuItem {
-	/** Libellé de l'item */
-	label: string;
+	/** Libellé de l'item (texte ou composant React) */
+	label?: ReactNode;
 	/** Type de l'item */
 	type?: "item" | "separator";
 	/** Action à exécuter (identifiant) */
 	action?: string;
 	/** Fonction de rappel personnalisée */
-	onAction?: () => void;
+	onAction?: (contexte?: any) => void;
 	/** Raccourcis clavier à afficher */
 	shortcuts?: string[];
 	/** Sous-items pour un menu imbriqué */
@@ -102,17 +104,18 @@ export const adjustSubMenuPosition = (subMenu: HTMLElement): void => {
  * Exécute l'action associée à un item.
  *
  * @param {ContextMenuItem} item - L'item sur lequel on a cliqué.
- * @param {(action: string) => void} [onAction] - Callback global optionnel.
+ * @param {(action: string, contexte?: any) => void} [onAction] - Callback global optionnel.
+ * @param {any} [contexte] - Élément ciblé par le clic droit (ex : ligne d'un Table).
  */
-export const executeAction = (item: ContextMenuItem, onAction?: (action: string) => void): void => {
+export const executeAction = (item: ContextMenuItem, onAction?: (action: string, contexte?: any) => void, contexte?: any): void => {
 	if (isItemDisabled(item) || item.type === "separator") return;
 
 	if (item.onAction) {
-		item.onAction();
+		item.onAction(contexte);
 	}
 
 	if (item.action && onAction) {
-		onAction(item.action);
+		onAction(item.action, contexte);
 	}
 };
 
@@ -208,6 +211,7 @@ export class ContextMenuManager {
 		this.items = items;
 		this.onAction = onAction;
 		this.handleOutsideClick = this.handleOutsideClick.bind(this);
+		this.handleScroll = this.handleScroll.bind(this);
 	}
 
 	/**
@@ -237,9 +241,9 @@ export class ContextMenuManager {
 
 		this.menuElement.style.top = `${finalY}px`;
 		this.menuElement.style.left = `${finalX}px`;
-		lockScroll();
 
 		document.addEventListener("mousedown", this.handleOutsideClick);
+		window.addEventListener("scroll", this.handleScroll, true);
 	}
 
 	/**
@@ -249,9 +253,9 @@ export class ContextMenuManager {
 		if (this.menuElement) {
 			this.menuElement.remove();
 			this.menuElement = null;
-			unlockScroll();
 		}
 		document.removeEventListener("mousedown", this.handleOutsideClick);
+		window.removeEventListener("scroll", this.handleScroll, true);
 	}
 
 	/**
@@ -278,7 +282,7 @@ export class ContextMenuManager {
 			const hasSubMenu = !!(item.items && item.items.length > 0);
 
 			itemEl.className = `context-menu__item ${hasSubMenu ? "context-menu__sub-trigger" : ""} ${isDisabled ? "disabled" : ""}`.trim();
-			itemEl.textContent = item.label;
+			itemEl.textContent = typeof item.label === "string" || typeof item.label === "number" ? String(item.label) : "";
 
 			const shortcut = getDisplayShortcut(item.shortcuts);
 			if (shortcut) {
@@ -363,5 +367,14 @@ export class ContextMenuManager {
 		if (this.menuElement && !this.menuElement.contains(event.target as Node)) {
 			this.destroy();
 		}
+	}
+
+	/**
+	 * Ferme le menu lors du défilement de la page.
+	 *
+	 * @private
+	 */
+	private handleScroll(): void {
+		this.destroy();
 	}
 }

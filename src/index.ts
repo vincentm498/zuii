@@ -7,6 +7,7 @@ export * from './components/Avatar/react';
 export * from './components/Badge/react';
 export * from './components/Divider/react';
 export * from './components/Context-menu/react';
+export type { ContextMenuContexte } from './components/Context-menu/react/context';
 export * from './components/Form/react';
 export * from './components/Shadow/react';
 export * from './components/Radius/react';

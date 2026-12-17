@@ -1,8 +1,9 @@
-import { forwardRef, useMemo, useState, useCallback, useEffect, useRef } from 'react';
+import { forwardRef, useMemo, useState, useCallback, useEffect, useRef, useContext } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { AllCommunityModule, ModuleRegistry, GridApi } from 'ag-grid-community';
 import { processColumnDefs, getLocaleText, TableOptions, RowData, ColumnDef } from '../js/table';
 import { TablePagination } from './TablePagination';
+import { ContextMenuContext } from '../../Context-menu/react/context';
 import '../style/index.scss';
 
 // Enregistrement des modules Ag-Grid
@@ -76,6 +77,40 @@ export const Table = forwardRef<AgGridReact, Props>(({
 	const baseClass = "datagrid";
 	const wrapperClass = `${baseClass} ${theme} ${className}`.trim();
 	const containerRef = useRef<HTMLDivElement>(null);
+	const enregistrerResolveurContextMenu = useContext(ContextMenuContext);
+	const gridApiContextMenuRef = useRef<GridApi | null>(null);
+
+	useEffect(() => {
+		if (!enregistrerResolveurContextMenu) {
+			return;
+		}
+
+		return enregistrerResolveurContextMenu((cible) => {
+			const element = cible instanceof Element ? cible : null;
+			const ligne = element?.closest('.ag-row');
+			const api = gridApiContextMenuRef.current;
+
+			if (!ligne || !api || !containerRef.current?.contains(ligne)) {
+				return null;
+			}
+
+			const node = api.getRowNode(ligne.getAttribute('row-id') ?? '');
+
+			if (!node?.data) {
+				return null;
+			}
+
+			const colId = element?.closest('.ag-cell')?.getAttribute('col-id');
+			const column = colId ? api.getColumn(colId) : null;
+
+			return {
+				data: node.data,
+				node,
+				column,
+				value: column ? api.getCellValue({ rowNode: node, colKey: column }) : undefined,
+			};
+		});
+	}, [enregistrerResolveurContextMenu]);
 
 	const [gridApi, setGridApi] = useState<GridApi | null>(null);
 	const [paginationState, setPaginationState] = useState({
@@ -93,6 +128,7 @@ export const Table = forwardRef<AgGridReact, Props>(({
 
 	const handleGridReady = useCallback((params: any) => {
 		setGridApi(params.api);
+		gridApiContextMenuRef.current = params.api;
 		if (onGridReady) onGridReady(params);
 	}, [onGridReady]);
 
