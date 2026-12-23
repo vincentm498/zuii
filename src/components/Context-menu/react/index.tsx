@@ -143,11 +143,16 @@ export const ContextMenu = ({
 			}
 		}
 
+		const itemsCible = typeof items === "function" ? items(contexteCible) : items;
+		if (itemsCible.length === 0) {
+			return;
+		}
+
 		event.preventDefault();
 		setContexte(contexteCible);
 		setPosition({ x: event.clientX, y: event.clientY });
 		setIsVisible(true);
-	}, []);
+	}, [items]);
 
 	/**
 	 * Ferme le menu.
