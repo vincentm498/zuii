@@ -79,6 +79,8 @@ export const initLanguageSelector = (
 		},
 	});
 
+	choices.enable();
+
 	if (onChange) {
 		const handleChange = (event: any) => {
 			const value = event.detail.value;
